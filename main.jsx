@@ -16,6 +16,23 @@ function Meter({title, value, children}) {
   </article>
 }
 
+function Temperature({ celsius }) {
+  const [unit, setUnit] = useState('C')
+  const value = unit === 'F' ? celsius * 9 / 5 + 32 : celsius
+  return (
+    <span className="temperature">
+      {value.toFixed(1)} °{unit}
+      <span className="units" role="group" aria-label="CPU temperature unit">
+        {['C', 'F'].map(option => (
+          <button key={option} aria-pressed={unit === option}
+            aria-label={option === 'C' ? 'Celsius' : 'Fahrenheit'}
+            onClick={() => setUnit(option)}>°{option}</button>
+        ))}
+      </span>
+    </span>
+  )
+}
+
 function App() {
   const [night, setNight] = useState(false)
   const [stats, setStats] = useState(null)
@@ -57,7 +74,7 @@ function App() {
           {failed && <b>Showing last known readings</b>}
           <div className="grid">
             <Meter title="CPU usage" value={stats.cpu}>
-              {stats.cores} cores {stats.temp != null && ' · ' + stats.temp.toFixed(1) + ' °C'}
+              {stats.cores} cores {stats.temp != null && <Temperature celsius={stats.temp} />}
             </Meter>
             <Meter title="Memory" value={100*stats.used/stats.ram}>
               {size(stats.used)} of {size(stats.ram)}

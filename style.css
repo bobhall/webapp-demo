@@ -63,3 +63,8 @@ strong { font-size: 38px; letter-spacing: -.04em }
   article { padding: 18px }
   section { padding-top: 24px }
 }
+.temperature { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap }
+.units { display: inline-flex; padding: 2px; background: #98889940; border-radius: 18px }
+.units button { padding: 5px 8px; font-size: 13px }
+.units button[aria-pressed="false"] { background: transparent; color: var(--ink) }
+.units button:hover { transform: none; text-decoration: underline }

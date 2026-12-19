@@ -1,33 +1,25 @@
-# webapp-demo
+# Raspberry Pi dashboard
 
-A React greeting with a day/night switch. Edit the greeting in `main.jsx` and the colors in `style.css`.
+React displays Linux metrics collected every two seconds by dashboard.py with Python 3 and iproute2. CPU and network rates use differences between samples. Used memory excludes MemAvailable. Storage covers the root filesystem.
 
-## Develop on your computer
+## Build and upload from the Mac
 
-With Node.js 24 and npm installed, run these commands in the repository.
+Use Node 24 and npm. The trailing slash on the remote destination keeps dist as a subdirectory.
 
 ```sh
 npm ci
-npm run dev
-```
-
-Open the local URL printed by Vite. Press Ctrl+C to stop.
-
-## Try it on a Raspberry Pi
-
-Build on your computer. Replace USER and raspberrypi.local with the Pi's SSH username and hostname. SSH must be enabled.
-
-```sh
 npm run build
-scp -r dist USER@raspberrypi.local:~/webapp-demo-public
+rsync -av dashboard.py dist USERNAME@PI_ADDR:~/workspaces/test-proj/
 ```
 
-For subsequent uploads, copy the contents into the existing directory with `scp -r dist/* USER@raspberrypi.local:~/webapp-demo-public/`.
-
-On the Pi, run
+## Start on the Pi
 
 ```sh
-python3 -m http.server 8000 --directory ~/webapp-demo-public
+cd ~/workspaces/test-proj
+nohup python3 dashboard.py 10.0.0.118 8080 >demo-http.log 2>&1 </dev/null &
+echo $! > dashboard.pid
 ```
 
-Visit http://raspberrypi.local:8000 from your local network, using the Pi's IP address if needed. Ctrl+C stops the server. Use this temporary server only on a trusted network. For ongoing hosting, serve the contents of dist with a static web server such as nginx. The Pi needs no Node.js installation.
+Open http://10.0.0.118:8080 on the trusted LAN. Anyone who can reach the port can read the metrics. Keep it off the public internet. The server survives logout but needs starting after reboot. Frontend updates only require refreshing the page. For Python updates, stop the running dashboard with `kill "$(cat dashboard.pid)"` after verifying the PID still belongs to dashboard.py, then start it again.
+
+The static Vite server alone does not supply /api/stats.

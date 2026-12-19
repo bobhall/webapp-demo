@@ -70,7 +70,7 @@ function App() {
         <h1>System overview</h1>
         <p role="status">{failed ? 'Connection lost · Retrying…' : stats ? '● Live · Updates every 2 seconds' : 'Connecting…'}</p>
         {stats && <>
-          <p>{stats.host} · {stats.model} · Up {Math.floor(minutes/1440)}d {Math.floor(minutes/60)%24}h {minutes%60}m</p>
+          <p>{stats.host} · {stats.model} · Up {Math.floor(minutes/1440)}d {Math.floor(minutes/60)%24}h {minutes%60}m · Processes <b>{stats.processes ?? "—"}</b></p>
           {failed && <b>Showing last known readings</b>}
           <div className="grid">
             <Meter title="CPU usage" value={stats.cpu}>

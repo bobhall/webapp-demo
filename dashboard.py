@@ -42,6 +42,7 @@ def sample(previous, current):
                           rx=rates[0], tx=rates[1]))
     return dict(host=platform.node(), model=Path('/proc/device-tree/model').read_text().strip('\0'),
                 uptime=int(float(Path('/proc/uptime').read_text().split()[0])),
+                processes=sum(name.isdigit() for name in os.listdir("/proc")),
                 cores=os.cpu_count(), cpu=100*(1-(waiting-idle)/max(1, ticks-total)),
                 temp=int(sensor.read_text())/1000 if sensor.exists() else None,
                 ram=mem['MemTotal'], used=mem['MemTotal']-mem['MemAvailable'],

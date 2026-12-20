@@ -7,6 +7,7 @@ import subprocess
 import sys
 import threading
 import time
+from collections import deque
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -67,14 +68,27 @@ def sample(previous, current):
                 disk=disk.total, occupied=disk.used, links=links)
 
 
+def update_history(history, now, stats):
+    while history and now - history[0][0] >= 900:
+        history.popleft()
+    history.append((now, round(stats['cpu'], 1),
+                    round(100 * stats['used'] / stats['ram'], 1)))
+    # Ages avoid clock skew between the browser and the Pi.
+    return [(round(now - timestamp, 2), cpu, memory)
+            for timestamp, cpu, memory in history]
+
+
 def monitor():
     global snapshot
+    history = deque(maxlen=450)
     previous = counters()
     while True:
         time.sleep(2)
         try:
             current = counters()
-            snapshot = json.dumps(sample(previous, current)).encode()
+            stats = sample(previous, current)
+            stats['history'] = update_history(history, current[0], stats)
+            snapshot = json.dumps(stats, separators=(',', ':')).encode()
             previous = current
         except (OSError, ValueError, subprocess.SubprocessError) as error:
             snapshot = None

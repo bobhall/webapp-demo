@@ -7,10 +7,58 @@ function size(bytes) {
   return (bytes / 1024 ** i).toFixed(i ? 1 : 0) + ' ' + ['B','KiB','MiB','GiB','TiB'][i]
 }
 
-function Meter({title, value, children}) {
-  return <article>
+function Trend({ title, history, column, children }) {
+  const [cursor, setCursor] = useState(null)
+  const points = history.map(row => ({ age: row[0], value: row[column],
+    x: 900 - row[0], y: 100 - row[column] }))
+  const latest = points.at(-1)
+  const selected = cursor == null ? latest : points.reduce((a, b) =>
+    Math.abs(b.x - cursor) < Math.abs(a.x - cursor) ? b : a)
+  const segments = []
+  points.forEach((point, i) => {
+    if (!i || point.x - points[i-1].x > 3.5) segments.push([])
+    segments.at(-1).push(point)
+  })
+  const gradient = 'fill-' + column
+  function inspect(event) {
+    const rect = event.currentTarget.getBoundingClientRect()
+    setCursor(900 * (event.clientX - rect.left) / rect.width)
+  }
+  return <article className="trend">
     <h2>{title}</h2>
-    <strong>{value.toFixed(1)}%</strong>
+    <strong>{latest.value.toFixed(1)}%</strong>
+    <div className="plot" onPointerMove={inspect} onPointerDown={inspect}
+      onPointerLeave={() => setCursor(null)} onPointerCancel={() => setCursor(null)}>
+      <div className="scale"><span>100%</span><span>50%</span><span>0%</span></div>
+      <svg viewBox="0 0 900 100" preserveAspectRatio="none" role="img"
+        aria-label={title + ' over the last 15 minutes, peak ' + Math.max(...points.map(p => p.value)) + '%'}>
+        <defs><linearGradient id={gradient} x2="0" y2="1">
+          <stop stopColor="currentColor" stopOpacity=".32" />
+          <stop offset="1" stopColor="currentColor" stopOpacity=".04" />
+        </linearGradient></defs>
+        {segments.map(group => {
+          const line = 'M' + group.map(p => p.x + ',' + p.y).join(' L')
+          return <g key={group[0].x}>
+            <path d={line + ' V100 H' + group[0].x + ' Z'} fill={'url(#' + gradient + ')'} />
+            <path d={line} fill="none" stroke="currentColor" strokeWidth="2"
+              strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+          </g>
+        })}
+      </svg>
+      <i style={{left: selected.x / 9 + '%', top: selected.y + '%'}} />
+      {cursor != null && <output style={{left: 'clamp(65px, ' + selected.x / 9 + '%, 100% - 65px)'}}>
+        {Math.floor(selected.age / 60)}m {Math.floor(selected.age % 60)}s ago · {selected.value}%
+      </output>}
+      <div className="timeline">{['−15m','−10m','−5m','Now'].map(label =>
+        <span key={label}>{label}</span>)}</div>
+    </div>
+    {children}
+  </article>
+}
+
+function Meter({title, value, children}) {
+  return <article className="storage">
+    <h2>{title} · {value.toFixed(1)}%</h2>
     <div className="track"><div style={{width: value + '%'}} /></div>
     {children}
   </article>
@@ -71,6 +119,7 @@ function App() {
   }, [])
 
   const minutes = Math.floor(stats?.uptime / 60)
+  const history = stats?.history ?? (stats ? [[0, stats.cpu, 100 * stats.used / stats.ram]] : [])
   return (
     <main className={night ? 'night' : ''}>
       <section>
@@ -84,13 +133,13 @@ function App() {
         {stats && <>
           <p>{stats.host} · {stats.model} · Up {Math.floor(minutes/1440)}d {Math.floor(minutes/60)%24}h {minutes%60}m · Processes <b>{stats.processes ?? "—"}</b></p>
           {failed && <b>Showing last known readings</b>}
-          <div className="grid">
-            <Meter title="CPU usage" value={stats.cpu}>
+          <div className="grid trends">
+            <Trend title="CPU usage" history={history} column={1}>
               {stats.cores} cores {stats.temp != null && <Temperature celsius={stats.temp} />}
-            </Meter>
-            <Meter title="Memory" value={100*stats.used/stats.ram}>
+            </Trend>
+            <Trend title="Memory" history={history} column={2}>
               {size(stats.used)} of {size(stats.ram)}
-            </Meter>
+            </Trend>
             <Meter title="Root storage" value={100*stats.occupied/stats.disk}>
               {size(stats.occupied)} of {size(stats.disk)}
             </Meter>

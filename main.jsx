@@ -33,6 +33,18 @@ function Temperature({ celsius }) {
   )
 }
 
+function WifiSignal({ dbm }) {
+  if (!Number.isFinite(dbm)) return null
+  return <div className="signal">
+    <span className="bars" aria-hidden="true">
+      {[-90, -80, -70, -60].map((threshold, i) =>
+        <span key={threshold} style={{height: 5 + i * 4, opacity: dbm >= threshold ? 1 : 0.2}} />
+      )}
+    </span>
+    Wi-Fi · {dbm} dBm
+  </div>
+}
+
 function App() {
   const [night, setNight] = useState(false)
   const [stats, setStats] = useState(null)
@@ -84,7 +96,9 @@ function App() {
             </Meter>
           </div>
           {stats.links.map(link => <article className="grid" key={link.name}>
-            <div><h2>Network · {link.name}</h2>{link.addresses.join(', ')}</div>
+            <div><h2>Network · {link.name}</h2>{link.addresses.join(', ')}
+              <WifiSignal dbm={link.signalDbm} />
+            </div>
             <div><h2>↓ Received</h2>{size(link.rx)}/s</div>
             <div><h2>↑ Sent</h2>{size(link.tx)}/s</div>
           </article>)}

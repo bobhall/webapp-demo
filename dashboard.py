@@ -24,6 +24,23 @@ def counters():
     return time.monotonic(), sum(ticks), sum(ticks[3:5]), network
 
 
+def wireless_signals():
+    try:
+        rows = Path('/proc/net/wireless').read_text().splitlines()[2:]
+    except OSError:
+        return {}
+    signals = {}
+    for row in rows:
+        name, _, data = row.partition(':')
+        try:
+            level = int(data.split()[2].rstrip('.'))
+        except (IndexError, ValueError):
+            continue
+        if -127 < level < 0:
+            signals[name.strip()] = level
+    return signals
+
+
 def sample(previous, current):
     start, total, idle, old = previous
     now, ticks, waiting, network = current
@@ -32,6 +49,7 @@ def sample(previous, current):
     disk = shutil.disk_usage('/')
     sensor = Path('/sys/class/thermal/thermal_zone0/temp')
     links = []
+    signals = wireless_signals()
     for link in json.loads(subprocess.check_output(['ip', '-j', '-4', 'addr'])):
         name = link['ifname']
         if name == 'lo' or name not in network:
@@ -39,7 +57,7 @@ def sample(previous, current):
         rates = [max(0, a-b)/(now-start) for a, b in
                  zip(network[name], old.get(name, network[name]))]
         links.append(dict(name=name, addresses=[a['local'] for a in link['addr_info']],
-                          rx=rates[0], tx=rates[1]))
+                          rx=rates[0], tx=rates[1], signalDbm=signals.get(name)))
     return dict(host=platform.node(), model=Path('/proc/device-tree/model').read_text().strip('\0'),
                 uptime=int(float(Path('/proc/uptime').read_text().split()[0])),
                 processes=sum(name.isdigit() for name in os.listdir("/proc")),

@@ -68,3 +68,6 @@ strong { font-size: 38px; letter-spacing: -.04em }
 .units button { padding: 5px 8px; font-size: 13px }
 .units button[aria-pressed="false"] { background: transparent; color: var(--ink) }
 .units button:hover { transform: none; text-decoration: underline }
+.signal { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 14px; font-weight: 600 }
+.bars { display: flex; align-items: end; gap: 2px }
+.bars span { width: 4px; border-radius: 2px; background: currentColor }
